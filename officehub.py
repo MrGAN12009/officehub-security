@@ -28,6 +28,11 @@ class Portal:
         self.tickets[ticket_id]["status"] = "closed"
 
     def create_ticket(self, actor, title):
+        if not isinstance(title, str):
+            raise ValueError("ticket title must be a string")
+        title = title.strip()
+        if not 1 <= len(title) <= 120:
+            raise ValueError("ticket title must contain 1 to 120 characters")
         ticket_id = max(self.tickets) + 1
         self.tickets[ticket_id] = {"owner": actor.name, "operator": None, "title": title, "status": "open"}
         return ticket_id
