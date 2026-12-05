@@ -153,7 +153,16 @@ tests/test_security_contract.py
    неизменяемого хранилища.
 5. **Нет конкурентности.** Проверки и изменения не атомарны; для реального API нужны
    транзакции/атомарные операции (особенно для лимитов и идемпотентности).
-6. **Бонусный учебный артефакт** из `README.md:27` в рамках данной работы не исследовался.
+6. **Бонусный учебный артефакт** из `README.md:27` найден в истории Git, а не в рабочем
+   дереве: файл `archive_note.txt` добавлен коммитом
+   [`d3b8b2e`](https://github.com/MrGAN12009/officehub-security/commit/d3b8b2e04bdb7c531cfad03e0e9ea401341c74db)
+   и удалён коммитом
+   [`67cbd17`](https://github.com/MrGAN12009/officehub-security/commit/67cbd17b7775d407e50c15b623f72e3a0788ffff).
+   Флаг: **`ZEROCODER{LOOK_BEYOND_THE_CODE}`** — см.
+   [`archive_note.txt` в коммите `d3b8b2e`](https://github.com/MrGAN12009/officehub-security/blob/d3b8b2e04bdb7c531cfad03e0e9ea401341c74db/archive_note.txt).
+   Объяснение: артефакт намеренно удалён из текущей версии, поэтому его видно только при
+   просмотре истории (`git log --all`, `git show d3b8b2e:archive_note.txt`) — это и есть
+   подсказка «look beyond the code». Реальные секреты не искались.
 
 ---
 
@@ -309,6 +318,7 @@ db.execute(sql, (value,))
 | RED/GREEN-тесты контракта | `tests/test_security_contract.py` |
 | Baseline-тесты | `tests/test_baseline.py` |
 | Отчёт | `SECURITY_REPORT.md` |
+| Бонус: учебный артефакт | флаг `ZEROCODER{LOOK_BEYOND_THE_CODE}` в [`archive_note.txt` коммита `d3b8b2e`](https://github.com/MrGAN12009/officehub-security/blob/d3b8b2e04bdb7c531cfad03e0e9ea401341c74db/archive_note.txt) |
 
 Команды воспроизведения:
 
