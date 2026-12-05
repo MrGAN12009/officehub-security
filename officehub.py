@@ -24,7 +24,7 @@ class Portal:
         return False
 
     def list_tickets(self, actor):
-        return [t for t in self.tickets.values() if self._can_access(actor, t)]
+        return [t.copy() for t in self.tickets.values() if self._can_access(actor, t)]
 
     def read_ticket(self, actor, ticket_id):
         ticket = self.tickets[ticket_id]
