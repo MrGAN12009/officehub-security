@@ -14,20 +14,36 @@ class Portal:
         self.audit = []
         self.attempts = {}
 
-    def list_tickets(self, actor):
+    def _can_access(self, actor, ticket):
         if actor.role == "admin":
-            return list(self.tickets.values())
-        return [t for t in self.tickets.values() if t["owner"] == actor.name or t["operator"] == actor.name]
+            return True
+        if actor.role == "operator":
+            return ticket["operator"] == actor.name
+        if actor.role == "employee":
+            return ticket["owner"] == actor.name
+        return False
+
+    def list_tickets(self, actor):
+        return [t for t in self.tickets.values() if self._can_access(actor, t)]
 
     def read_ticket(self, actor, ticket_id):
-        return self.tickets[ticket_id].copy()
+        ticket = self.tickets[ticket_id]
+        if not self._can_access(actor, ticket):
+            raise PermissionError("forbidden")
+        return ticket.copy()
 
     def close_ticket(self, actor, ticket_id):
         if actor.role not in {"operator", "admin"}:
             raise PermissionError("forbidden")
-        self.tickets[ticket_id]["status"] = "closed"
+        ticket = self.tickets[ticket_id]
+        if not self._can_access(actor, ticket):
+            raise PermissionError("forbidden")
+        ticket["status"] = "closed"
 
     def create_ticket(self, actor, title):
+        if not isinstance(title, str) or not 1 <= len(title.strip()) <= 120:
+            raise ValueError("title must contain 1-120 characters after strip")
+        title = title.strip()
         ticket_id = max(self.tickets) + 1
         self.tickets[ticket_id] = {"owner": actor.name, "operator": None, "title": title, "status": "open"}
         return ticket_id
@@ -35,15 +51,21 @@ class Portal:
     def accept_event(self, event_id, verified):
         if not verified:
             raise PermissionError("unverified event")
+        if event_id in self.events:
+            return
         self.events.append(event_id)
 
     def record_attempt(self, actor, minute):
         key = (actor.name, minute)
-        self.attempts[key] = self.attempts.get(key, 0) + 1
+        attempts = self.attempts.get(key, 0)
+        if attempts >= 5:
+            return False
+        self.attempts[key] = attempts + 1
         return True
 
     def record_audit(self, actor, action, diagnostic):
-        self.audit.append({"actor": actor.name, "action": action, "diagnostic": diagnostic})
+        # Diagnostic data is accepted for caller compatibility but never stored.
+        self.audit.append({"actor": actor.name, "action": action})
 
 if __name__ == "__main__":
     portal = Portal()
