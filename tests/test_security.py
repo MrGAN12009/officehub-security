@@ -150,3 +150,39 @@ def test_audit_stores_only_name_and_action():
     p.record_audit(ANNA, "login", "password=hunter2")
     assert p.audit == [{"actor": "anna", "action": "login"}]
     assert "hunter2" not in str(p.audit)
+
+
+# --- read results must not expose internal state ---------------------------
+@pytest.mark.parametrize("actor", [ANNA, ADMIN], ids=["employee", "admin"])
+def test_list_result_cannot_mutate_internal_tickets(actor):
+    p = Portal()
+    for ticket in p.list_tickets(actor):
+        ticket["status"] = "closed"
+        ticket["title"] = "hacked"
+    assert p.tickets[1] == {"owner": "anna", "operator": "olga", "title": "Laptop", "status": "open"}
+    assert p.tickets[2] == {"owner": "boris", "operator": "ivan", "title": "Monitor", "status": "open"}
+
+
+def test_read_result_is_a_copy():
+    p = Portal()
+    p.read_ticket(ANNA, 1)["status"] = "closed"
+    assert p.tickets[1]["status"] == "open"
+
+
+# --- denied operations are atomic: the whole portal state stays the same ----
+def test_denied_operations_leave_whole_state_unchanged():
+    import copy
+
+    p = Portal()
+    before = copy.deepcopy(vars(p))
+    calls = [
+        lambda: p.read_ticket(ANNA, 2),
+        lambda: p.close_ticket(OLGA, 2),
+        lambda: p.close_ticket(ANNA, 1),
+        lambda: p.create_ticket(ANNA, "   "),
+        lambda: p.accept_event("evt-1", False),
+    ]
+    for call in calls:
+        with pytest.raises((PermissionError, ValueError)):
+            call()
+    assert vars(p) == before
