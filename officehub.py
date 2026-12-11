@@ -33,7 +33,7 @@ class Portal:
     def list_tickets(self, actor):
         if actor.role not in ROLES:
             raise PermissionError("forbidden")
-        return [t for t in self.tickets.values() if self._can_read(actor, t)]
+        return [t.copy() for t in self.tickets.values() if self._can_read(actor, t)]
 
     def read_ticket(self, actor, ticket_id):
         ticket = self.tickets[ticket_id]
