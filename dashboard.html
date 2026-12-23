@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OfficeHub · Права на заявки</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f9;color:#172443;font:16px/1.55 "Segoe UI",sans-serif}
+header{background:#142341;color:white}
+main,header div{max-width:1050px;margin:auto;padding:0 5%}
+header div{display:flex;align-items:center;justify-content:space-between;padding-block:19px}
+strong{font-size:21px;letter-spacing:-.6px}
+strong span{color:#9cbcff}
+small{font-size:14px}
+h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.04em;line-height:1.1;margin:42px 0 12px}
+p{margin:0 0 24px;color:#495976}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+button{border:1px solid #c6cee0;background:white;color:inherit;border-radius:8px;font:600 16px "Segoe UI",sans-serif;cursor:pointer;min-height:46px;padding:9px 17px}
+button:hover{border-color:#2352be}
+button[aria-pressed=true]{background:#254fba;color:white;border-color:#254fba}
+:focus-visible{outline:3px solid #a64a00;outline-offset:3px}
+article{background:white;border:1px solid #d7deec;border-radius:16px;overflow:hidden;box-shadow:0 10px 28px #162e5b08}
+section{padding:24px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h2{margin:0 0 4px;font-size:22px}
+section small,footer{color:#52617d}
+#list{font-weight:600}
+.row{display:grid;grid-template-columns:1.45fr 1fr 1fr 1fr;padding:20px 24px;gap:12px;border-top:1px solid #e2e6ef;align-items:center}
+.labels{font-size:14px;color:#46587b;background:#f1f5fc;padding-block:12px;font-weight:600}
+b{font-weight:600}
+.yes{color:#006752}
+.no{color:#934619}
+aside{border-left:4px solid #4169ca;padding:3px 16px;margin:26px 0}
+footer{font-size:14px;margin-bottom:36px}
+@media(max-width:680px){
+.labels{display:none}.row{grid-template-columns:1fr 1fr;padding:16px}
+.row>*:before{display:block;content:attr(data-label);font-size:13px;font-weight:400;color:#52617d}
+section{padding:16px}header small{font-size:12px}button{flex:auto}
+}
+</style>
+<header><div><strong>Office<span>Hub</span></strong><small>Локальный симулятор</small></div></header>
+<main>
+<h1>Права на заявки</h1>
+<p>Выберите пользователя и сравните его список заявок с результатами чтения и закрытия по номеру.</p>
+<nav aria-label="Пользователь"></nav>
+<div aria-live="polite">
+<article>
+<section><div><h2 id="person"></h2><small id="role"></small></div>
+<div><small>В списке пользователя</small><div id="list"></div></div></section>
+<div class="row labels"><span>Заявка</span><span>Чтение по №</span><span>Закрытие</span><span>Итоговый статус</span></div>
+<div id="rows"></div>
+</article>
+<aside><b>Правило для роли</b><div id="rule"></div></aside>
+</div>
+<footer>Каждое действие проверено отдельно на открытой заявке. Данные вымышлены. После изменения кода выполните <code>python dashboard.py</code> и обновите страницу.</footer>
+</main>
+<script>
+const people = /*SNAPSHOT*/;
+const rules = {
+  'Сотрудник':'Можно читать только свои заявки. Закрывать заявки нельзя.',
+  'Оператор':'Можно читать и закрывать только назначенные вам заявки.',
+  'Администратор':'Можно читать и закрывать любые заявки.'
+};
+const el = id => document.getElementById(id);
+function select(person, active) {
+  document.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === active));
+  el('person').textContent = person.name;
+  el('role').textContent = person.role + ' · ' + person.login;
+  el('rule').textContent = rules[person.role];
+  el('list').textContent = person.visible.join(', ') || 'Нет заявок';
+  el('rows').replaceChildren();
+  for (const t of person.tickets) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const values = ['№ ' + t.number, t.title ?? 'Отказ', t.outcome,
+                    ({open:'Открыта',closed:'Закрыта'})[t.state] ?? t.state];
+    document.querySelectorAll('.labels span').forEach((label,i) => {
+      const cell = document.createElement('b');
+      cell.dataset.label = label.textContent;
+      cell.textContent = values[i];
+      if (i === 1 || i === 2) cell.className = values[i] === 'Отказ' ? 'no' : 'yes';
+      if (i === 0) {
+        const detail = document.createElement('small');
+        detail.style.cssText = 'display:block;font-weight:400;color:#52617d';
+        detail.textContent = 'Владелец: ' + t.owner + ' · Оператор: ' + t.operator;
+        cell.append(detail);
+      }
+      row.append(cell);
+    });
+    el('rows').append(row);
+  }
+}
+for (const person of people) {
+  const b = document.createElement('button');
+  b.textContent = person.name;
+  b.onclick = () => select(person,b);
+  document.querySelector('nav').append(b);
+}
+document.querySelector('button').click();
+</script>
+</html>
